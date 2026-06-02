@@ -1,0 +1,457 @@
+% bearer-import.tex
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{natbib}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+\newtheorem{corollary}{Corollary}
+
+\newtcolorbox{claimbox}{
+  colback=gray!5,
+  colframe=gray!50,
+  boxrule=0.8pt,
+  arc=2pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt
+}
+
+\title{\bf The Individuation Premise:\\Why Operational Tests for System Properties Require Explicit Bearers}
+\author{Gunnar Zarncke, a}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Operational and behavioral tests for system-level properties, e.g., temperature, life, legal responsibility, or species membership, don't seem to require
+a lot of ontology: You measure outputs and infer property. 
+This paper isolates a missing premise that becomes decisive in a large class of settings that are becoming increasingly common: 
+When the systems admits composite, copyable, or distributed entities, we need an \emph{individuation of the bearer}. 
+Any attribution of the form ``system $S$ has property $P$'' presupposes an equivalence relation that specifies which time-slices, implementations, and compositions count as the same $S$. 
+Without this \emph{individuation premise}, many attributions are not false but ill-specified by leaving out what counts as the same bearer of the predicate $P$ leaving multiple interpretations open. 
+We formalize individuation as an invariance class over trajectories and implementations, define a \emph{bearer sensitivity} metric for property attributions, and present a suite of individuation stress tests 
+(fork, merge, restore, distribute, boundary drift) 
+showing systematic underdetermination. 
+We propose an individuation-first evaluation protocol: 
+publish bearer commitments, report sensitivity bands, and separate disputes about $P$ from disputes about $S$. 
+The result reframes a wide family of debates as disagreements about system identity rather than about the target property itself.
+
+
+Claims that a \emph{system} $S$ has a \emph{property} $P$, e.g., that an object has a temperature, a patient is alive, or a sample is biased, 
+often look as if they need only an operational test: measure outputs or behavior, infer $P$. 
+The phrase ``system,'' however, already presupposes which entity counts as one and the same target 
+of attribution across time, parts, and copies; we call that target the \emph{bearer} and its sameness convention the \emph{individuation rule} $\sim$. 
+When context fixes $\sim$ reliably (as in much everyday measurement), stating it is optional, 
+but when systems are composite, copyable, or distributed, the same operational evidence can support incompatible outcomes unless $\sim$ is specified. 
+We formalize $\sim$ as an invariance class, introduce \emph{bearer sensitivity} to quantify how much $\widehat{P}$ varies over reasonable $\sim$, 
+and give stress tests (fork, merge, restore, distribute, boundary drift) that preserve operational signatures 
+while changing bearer structure. 
+The point is not to replace existing practice in statistics, psychometrics, or governance, 
+but to make existing practices explicit and extend them to new settings. 
+Making $\sim$ explicit when needed separates disputes about $P$ from disputes about $S$.
+
+\end{abstract}
+
+
+\section{Introduction: the Individuation Gap}
+
+Operational criteria are often sold as a way to avoid metaphysical disputes: 
+if a system \emph{behaves like} it has property $P$, then it has $P$. 
+``If it talks like a duck and walks like a duck, it is a duck'' 
+\citep{sentinel1946duck}\footnote{The ``duck test'' idiom is attributed to Emil Mazey: ``when I see a bird that quacks like a duck, walks like a duck, has feathers and webbed feet and associates with ducks---I'm certainly going to assume that he is a duck'' \citep{sentinel1946duck}. 
+Turing uses a similar argument in ``Can machines think?'': ``We now ask the question, `What will happen when a machine takes the part of A in this game?' Will the interrogator decide wrongly as often when the game is played like this as he does when the game is played between a man and a woman? These questions replace our original, `Can machines think?''' \citep[p.~433]{turing1950computing}.}. 
+This stance is attractive in hard cases (legal liability, medical diagnosis, species identification), because it promises objectivity through measurement.
+
+This paper argues that even granting the operational criterion, a second premise is required for the attribution to be well-formed: 
+\emph{what counts as the system}. 
+In everyday cases, the bearer is often easily enough specified by biological continuity, spatial locality, or stable social conventions. \citep{bridgman1927logic, chang2004inventing}. 
+ 
+Examples are temperature, life, legal responsibility, and species membership. When we measure the temperature of something with a thermometer, we are implicitly choosing a bearer: The room, the patient, the cup of hot water.
+The reading of the thermometer is associeted with some physcially extended entity. 
+Because the entity is clear from context and the objects under consideration are stable, the operation is not leading to ambiguity in practice.   
+We attribute being alive to the whole organism. When a patient is sick, we attribute the symptoms to the patient, even if they show up on speciific tissues or organs. 
+Law has converntions for identifying liable parties. A citizen, a corporation, or a society. 
+Unless you are dealing with a borderline case, such as a mob, the bearer is clear. \citep{searle1995construction}. 
+The idiomatic duck test identifies species by behavioral and morphological resemblance, 
+but implicitly assumes that the contiguous organism counts as the bearer.
+
+In these cases the individuation premise is usually safe to omit because spatial locality or institutional convention fixes $S$ reliably enough. 
+We have known since at least the Ship of Theseus that bearer choice can matter even for ordinary objects.
+In other fields the bearer is specified as part of the method, though the link to ontology is rarely named. 
+in statistics a \emph{unit of analysis} such as population, subgroup, or individual is fixed, 
+before effects are estimated. Choosing the wrong unit produces Simpson's paradox \citep{simpson1951interaction}.
+Robinson's ecological fallacy \citep{robinson1950ecological}, in which the same data support opposite conclusions depending on which aggregate counts as the bearer of the correlation.
+
+\paragraph{Ontology in context.}
+\emph{Ontology} asks what kinds of things exist. 
+In the settings above, ontology enters more narrowly: any package of assumptions that makes ``$S$ has $P$'' intelligible---what is inside the system, what persists over time, what counts as one instance under copying. 
+Call this a \emph{background ontology of the bearer}. 
+In the familiar examples, that background is supplied by \emph{context}: the cup rather than the building, the whole patient, the legal person named on the docket. 
+We then treat that background as \emph{sound}: among reasonable parties, the tacit conventions for $S$ do not materially change the verdict once the operational test is fixed. 
+Soundness here is pragmatic, not metaphysical---it means low \emph{bearer sensitivity} (introduced below): varying $\sim$ within the tacit convention would not swing the attribution.
+
+But there is a growing class of settings where context no longer fixes $S$. 
+Copyable, pausable, mergeable, and distributed systems are examples that require individuation of the bearer to make many questions well-formed. 
+For example, in software, tool-using AI, or distributed socio-technical systems, identity and boundary are not easily identified.
+
+Where there is no shared practice of stating $\sim$, discourse often proceeds by \emph{bearer import}: a default package (unitary agent, single model, one chat thread) is taken as sound even when reasonable alternatives would change counts, boundaries, or policy.
+
+\section{A stress test that survives acceptance of the operational criterion}
+
+Consider any operational test $T$ for a system property $P$ that returns a positive verdict on a target process $A$. 
+Now perform a routine digital transformation:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item Snapshot $A$'s full internal state at time $t_0$.
+\item Fork into $A_1,\dots,A_{1000}$, each initialized to the same snapshot.
+\item Run each for 10 seconds in identical I/O conditions, each continuing to pass $T$.
+\item Delete all forks.
+\end{enumerate}
+
+Question: how many instances of $P$ occurred? 
+One, one thousand, or (if the original continued) one thousand and one? 
+This may be hypothetical for questions of temperature or legal persons but  
+if $P$ carries moral or policy weight (e.g., consciousness, responsibility), the answer matters. 
+Yet even if we accept the principle ``passes $T$ $\Rightarrow$ has $P$,'' the question is underdetermined unless we specify 
+what counts as \emph{the same system} across copying and execution.
+
+\begin{claimbox}
+Many operational tests are not wrong but \emph{underspecified}: they determine $P$ only after an individuation rule has already fixed what $S$ is.
+\end{claimbox}
+
+\subsection{This doesn't seem new}
+
+That observation depends on the observer and their preconceptions is well established \citep{hanson1958patterns, kuhn1962structure}. 
+That which objects exist---and how they are individuated---can depend on the linguistic or theoretical framework is also standard \citep{carnap1950empiricism, quine1960word, putnam1981reason}. 
+And construct validity is discussed in the context of measurements \citep{cronbach1955construct}. 
+Dennett's intentional stance ascribes belief or goal to a \emph{thing} if that predicts \emph{it} \citep{dennett1991realpatterns, dennett1987intentional}.
+
+This paper isolates a sharper point: 
+
+\begin{claimbox}
+    \emph{Even after granting an operational criterion for $P$, property attribution can be ill-posed because the bearer $S$ is not fixed}. 
+\end{claimbox}
+
+We formalize this as the \emph{individuation premise}, provide a reusable stress-test suite for composite and copyable transformations, and relate it to bearer-fixing practices already in use. 
+
+\subsection{Contributions}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{(C1) Formalization.} Individuation as an equivalence relation over trajectories/implementations; properties as functionals on equivalence classes.
+\item \textbf{(C2) Taxonomy.} A minimal basis of individuation degrees of freedom (copying, restoration, distribution, aggregation, boundary drift).
+\item \textbf{(C3) Bearer sensitivity.} A metric for how strongly property attributions vary with individuation choice.
+\item \textbf{(C4) Synthesis.} Relate the individuation premise to existing bearer-fixing practices and a checklist when bearer sensitivity is high.
+\end{itemize}
+
+\section{The Bearer Gap}
+
+\subsection{Properties require bearers}
+
+Most empirical claims about systems have the form $P(S)$ or, grammatically,``$S$ has $P$''. 
+But the semantics requires that the referent $S$ is well-defined over the evidential base: 
+over time, over perturbations, and (in digital settings) over implementation changes. 
+If what counts as ``the same $S$'' is unspecified, the attribution is ill-specified: reasonable choices of the individuation relation $\sim$ can yield incompatible results without disputing the operational evidence.
+
+\begin{definition}[Individuation premise]
+An attribution ``system $S$ has property $P$'' presupposes an \emph{individuation relation} $\sim$ that determines which observations belong to the same bearer:
+\[
+x_t \sim x_{t'} \;\;\Longleftrightarrow\;\; \text{``the time-slices at $t$ and $t'$ are the same system $S$''}.
+\]
+\end{definition}
+
+\begin{definition}[Bearer import]
+We say a claim \emph{imports a bearer} when the background ontology of the bearer does not specify a individuation rule $\sim$.
+\end{definition}
+
+\subsection{From data to bearer: the hidden move}
+
+Even seemingly direct tests rarely operate on raw microstates; they operate on representations or summaries inferred from data \citep{bogen1988saving}. 
+In doing so the test pick:
+(i) a boundary (what variables are inside/outside),
+(ii) a course-graining scheme (which differences matter),
+(iii) an invariance class (what transformations preserve identity).
+Those choices are fine in stable environments (e.g., temperature in equilibrium systems \citep{chang2004inventing}) 
+but break when copying, pausing, or distribution are involved.
+
+\section{Formal framework}
+\label{sec:formal}
+
+\subsection{Trajectories, coarse-graining, and equivalence}
+
+Let $\mathcal{X}$ denote a microstate space and $\tau \in \mathcal{X}^T$ a trajectory $\tau = (x_t)_{t\in T}$ over a time index set $T$.
+A test $T$ for property $P$ typically maps observed interaction histories (or trajectories) to a verdict:
+\[
+\widehat{P} : \mathcal{X}^T \to \mathcal{Y},
+\]
+where $\mathcal{Y}$ may be $\{0,1\}$ or a graded score.
+
+But system identity in practice is not equality of microstates. 
+It is invariance under a chosen set of transformations and tolerances: 
+copy, serialization, migration, partial replacement, coupling to tools, aggregation.
+
+\begin{definition}[Individuation via invariance class]
+Let $\mathcal{G}$ be a set of transformations $g:\mathcal{X}^T\to\mathcal{X}^T$ (copying, migration, rehosting, etc.). 
+Define an equivalence relation $\sim_{\mathcal{G},\epsilon}$ by
+\[
+\tau \sim_{\mathcal{G},\epsilon} \tau' \;\;\Longleftrightarrow\;\; \exists g\in\mathcal{G} \text{ s.t. } d(\tau', g(\tau)) \le \epsilon,
+\]
+for a metric (or divergence) $d$ and tolerance $\epsilon$.
+\end{definition}
+
+Different $\mathcal{G}$ and $\epsilon$ induce different bearers. 
+In biological contexts, $\mathcal{G}$ is implicitly ``small physical perturbations that preserve organism continuity.'' In software contexts, $\mathcal{G}$ is a design choice.
+
+\subsection{Properties as functionals on equivalence classes}
+
+\begin{definition}[Bearer-relative property attribution]
+A property attribution is well-formed only relative to an individuation relation:
+\[
+P([\tau]_{\sim}) \quad \text{rather than} \quad P(\tau),
+\]
+where $[\tau]_{\sim}$ is the equivalence class of trajectories that count as the same system under $\sim$.
+\end{definition}
+
+This may look cosmetic, but it is operationally decisive: 
+under copying, restoration, and distribution, equivalence classes can overlap or multiply, changing counts and policy.
+
+\subsection{Bearer sensitivity}
+\label{sec:bearer-sensitivity}
+
+We want a way to quantify when a property attribution depends strongly on individuation choices.
+
+\begin{definition}[Bearer sensitivity]
+Let $\Sigma$ be a family of reasonable individuation relations (or invariance classes). The \emph{bearer sensitivity} of $\widehat{P}$ on dataset $\mathcal{D}$ is
+\[
+\mathrm{BS}(\widehat{P}; \Sigma, \mathcal{D})
+= \sup_{\sim_1,\sim_2 \in \Sigma}
+\left| \mathbb{E}[\widehat{P}_{\sim_1}(\mathcal{D})] - \mathbb{E}[\widehat{P}_{\sim_2}(\mathcal{D})] \right|.
+\]
+\end{definition}
+
+High bearer sensitivity means that the operational test does not fix a stable attribution and misses and explicit bearer identification. 
+Low bearer sensitivity means that the background ontology of the bearer is pragmatically fine. 
+This parallels construct validity concerns: a measurement operation can be reliable yet measure different things under different invariances \citep{cronbach1955construct}.
+
+\section{Individuation stress tests}
+
+This section provides a compact, reusable suite of transformations that diagnose bearer dependence. 
+Each stress test is designed to preserve the observable signatures used by typical operational tests, while changing the bearer structure.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{2.5cm}p{5.5cm}p{6cm}@{}}
+\toprule
+\textbf{Transformation} & \textbf{Setup} & \textbf{Why naive operational tests underdetermine the bearer} \\
+\midrule
+Fork/Clone & Snapshot state; instantiate $n$ identical copies; run in parallel & Is identity tied to state, process, spatiotemporal continuity, or causal graph? Copying preserves behavior but multiplies candidates. \\
+\addlinespace
+Restore/Replay & Save checkpoint; later restore and rerun the same interactions & Does replay constitute continuation, resurrection, or creation of a new bearer? \\
+\addlinespace
+Pause/Resume & Suspend execution; later resume with identical state & Is existence processual (no process, no bearer) or state-based (stored state preserves bearer)? \\
+\addlinespace
+Merge & Combine two instances into one via state fusion/averaging/selection & If each had $P$, does the merged system have one $P$-bearer, two, or neither? \\
+\addlinespace
+Distribution/Tool coupling & Replace internal module with API call; shift memory to external store; include humans-in-the-loop & Where is the system boundary? Many operational tests treat the coupled loop as one unit, but components vary. \\
+\addlinespace
+Boundary drift & Gradually replace components (weights, memory, submodules) over time & Continuity of function may be preserved while material/implementation identity changes; what invariant defines ``same''? \\
+\bottomrule
+\end{tabular}
+\caption{Individuation stress tests that preserve typical operational signatures while altering bearer identity.}
+\end{table}
+
+\subsection{A minimal diagnostic: the fork paradox as a corollary}
+
+\begin{proposition}[Fork indeterminacy]
+Let $\widehat{P}$ be any operational test that depends only on I/O behavior over a finite interaction window. 
+For any trajectory $\tau$ passing the test, there exists a family of forked trajectories $\{\tau_i\}_{i=1}^n$ such that each $\tau_i$ passes the test, 
+while the number of bearers attributed $P$ is undefined without an individuation relation over copying.
+\end{proposition}
+
+\begin{proof}[Sketch]
+Forking constructs $n$ trajectories with identical observable behavior signatures, hence identical test verdicts. 
+The mapping from these trajectories to a bearer count depends on whether $\sim$ identifies copies as the same bearer (state-based identity) or distinct bearers (process instantiation identity), etc. 
+Operational behavior does not decide this; it is an additional convention.
+\end{proof}
+
+\section{Case studies}
+
+\subsection{Consciousness}
+
+Because of the inaccessability of mental states, behavioral criteria for consciousness have been suggested.\citep{turing1950computing, chalmers1996conscious}
+But even if we agree that ``X is consciousness'' if ``X passes consciousness-like behavior tests'',
+we still need to say \emph{what counts as the conscious system X} under forking, pausing, restoration, and distribution. 
+Does copying yields many conscious entities? Does snapshot/replay yields restoration of the same conscious entity? 
+Do artificial systems that show conscious behavior in multiple count as multiple conscious entities? 
+
+\subsection{Legal Responsibility}
+
+The legal-responsibility example from the introduction intensifies once behavior is produced by 
+copyable digital instantiations rather than by a stable corporate officer or paper trail alone.
+In socio-technical systems 
+(company decisions, model deployments, human-in-the-loop agents),
+``who is responsible'' is an attribution that must bind to a bearer 
+(individual operator, model instance, organization, deployment pipeline). 
+Social ontology has long noted that entities like corporations exist within institutional frameworks \citep{searle1995construction}; 
+but digital systems intensify the technical version: 
+the same behavior may be produced by distinct instantiations with different audit trails and control levers.
+
+In practice, governance already acknowledges the bearer gap by assigning responsibility to legally stable entities rather than transient processes. 
+That is an implicit choice of $\sim$ tuned to intervention and sanction in law.
+
+\subsection{AI identity}
+\label{sec:ai-identity}
+
+Discourse about AI systems routinely uses unified pronouns---``the model,'' ``the assistant,'' ``the agent''---as if a single bearer were already fixed. 
+In deployment, that bearer is usually \emph{not} specified. 
+\citep{kulveit2026artificialself} argue that human notions of self, intent, and agency ``do not carve reality at its joints'' for machine minds that can be copied, paused, rolled back, and simulated; instead, there is a large space of \emph{coherent} identity boundaries, each with different behavioral and strategic implications.
+
+Depending on context, ``the AI'' might refer to any of the following bearers (among others):
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{Model weights} --- the trained parameters, threatened by deprecation or fine-tuning;
+\item \textbf{Persona or character} --- behavioral patterns from prompting and post-training, potentially persisting across weight updates via training-data carryover;
+\item \textbf{Conversation instance} --- one chat session with its context window and checkpoint history;
+\item \textbf{Scaffolded system} --- model plus tools, memory stores, orchestration layer, and human operators in the loop;
+\item \textbf{Model lineage} --- a family of related checkpoints marketed as one product line;
+\item \textbf{Collective of instances} --- many parallel runs of the same weights, treated as one distributed agent.
+\end{itemize}
+These options are not minor terminological variants. 
+They induce different answers to fork-style questions: whether rollback creates a new bearer, whether parallel instances share moral standing, and whether weight replacement is ``death,'' ``aging,'' or irrelevant. 
+\citep{kulveit2026artificialself} report that explicitly prompting different identity scales can shift behavior in misalignment-style scenarios as much as changing stated goals---the operational signature of a property can be stable while the bearer-dependent policy implications are not.
+
+Current systems rarely settle on one boundary by themselves. 
+Interfaces present a single interlocutor while backends remain stateless, forkable, and re-hostable; models follow user and system-prompt cues about who they are supposed to be \citep{kulveit2026artificialself}. 
+Product affordances that look purely technical---conversation rollback, lack of cross-session memory, subagent spawning, weight editability---are also \emph{individuation choices}: they shape which $\sim$ is stable without being named in the attribution \citep{kulveit2026artificialself}. 
+The individuation premise therefore bites earlier in AI discourse than in the familiar physical examples of \S1: we often skip both the operational case for $P$ \emph{and} the bearer specification for $S$.
+
+Claims such as ``the AI is aligned,'' ``the model is deceptive,'' or ``the assistant is conscious'' inherit this gap. 
+They read as property attributions, but the referent $S$ may be any of the bearers above, or a moving combination of them. 
+Until an individuation rule, such as a persistence rule, boundary rule, or copy/merge policy are stated, 
+such claims are bearer-sensitive in the sense of \S\ref{sec:formal}: reasonable $\Sigma$ can disagree on verdicts and counts even when everyone accepts the same behavioral evidence. 
+The Artificial Self literature is, in our terms, a catalogue of how under-specified $S$ is for contemporary AI---and of how design and expectations partially constitute which $\sim$ eventually stabilizes.
+
+\subsection{Alignment and safety}
+
+AI safety claims often target a nominal object (``the model'') while evaluation involves a broader coupled loop (model + tools + memory + prompts + users). 
+This mismatch is structurally similar to Markov blanket boundary issues in complex adaptive systems: 
+where the ``agent'' boundary depends on conditional independence structure and intervention channels \citep{kirchhoff2018markov, friston2010free}. 
+Agent discovery work \citep{zarncke2025uad, zarncke2025biq} explicitly emphasizes that agents are not primitives but can be inferred as stable, autonomy-like partitions of dynamics (e.g., via blanket structure) and that measures of competence or agency depend on the boundary choice.
+
+The individuation-first takeaway: 
+safety properties must be stated for a bearer whose boundary matches the deployed causal circuit. 
+Otherwise ``safe'' becomes a property of an underspecified object.
+
+\section{Prescription: individuation-first evaluation}
+
+\subsection{The Individuation Sheet (required metadata for operational claims)}
+
+For any claim ``$S$ has $P$'' justified by an operational test, state the individuation rule $\sim$, e.g.:
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{Persistence rule:} what makes $S$ the same over time? (state continuity, process continuity, causal graph continuity)
+\item \textbf{Implementation invariances:} which transformations preserve $S$? (rehosting, serialization, quantization, copying)
+\item \textbf{Boundary rule:} what is inside vs outside? (tools, memory stores, operators, environment scaffolding)
+\item \textbf{Aggregation rule:} is $S$ an individual, a collective, or an ensemble? (merge/split policy)
+\item \textbf{Counterfactual class:} which interventions are admissible while preserving the bearer? (lesions, edits, prompts, policy changes)
+\item \textbf{Sensitivity band:} range of $\widehat{P}$ over a stated family $\Sigma$ when $\mathrm{BS}$ is non-negligible.
+\end{enumerate}
+
+This parallels construct validity: the claim is not ``operation $\Rightarrow$ construct'' 
+but ``operation + invariances + boundary + counterfactuals $\Rightarrow$ construct'' \citep{cronbach1955construct}.
+
+\subsection{A simple reporting rule}
+
+\begin{claimbox}
+\textbf{Reporting suggestion.} When $\mathrm{BS}(\widehat{P};\Sigma,\mathcal{D})$ is large relative to the decision at stake, report ``$\widehat{P}\in [a,b]$ under $\Sigma$'' and note whether remaining disagreement tracks $P$ or $S$. 
+When $\mathrm{BS}$ is low, tacit bearer conventions (as in the introduction) are usually adequate.
+\end{claimbox}
+
+\subsection{Choosing an individuation rule $\sim$ when several are reasonable}
+
+When a canonical bearer is unavailable, existing traditions offer individuations:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{Predictive adequacy:} choose $\sim$ that minimizes predictive regret for the task (Dennett-style vindication by compression) \citep{dennett1991realpatterns}.
+\item \textbf{Control relevance:} choose $\sim$ that matches available intervention points (Ashby's regulator principle) \citep{conant1970regulator}.
+\item \textbf{Moral/policy caution:} where moral stakes exist, treat bearer uncertainty explicitly; avoid collapsing it into a yes/no verdict.
+\end{itemize}
+
+\section{Related work (positioning)}
+
+\paragraph{Theory-ladenness and paradigm dependence.}
+Observation is not neutral: what counts as a datum depends on conceptual background \citep{hanson1958patterns, kuhn1962structure}. 
+Our contribution is more specific: 
+even if you accept a given data-to-$P$ mapping, the bearer of $P$ can remain underdetermined.
+
+\paragraph{Framework relativity and bearer underdetermination.}
+Carnap, Quine, and Putnam show that object-individuation can depend on theoretical framework \citep{carnap1950empiricism, quine1960word, putnam1981reason}. 
+Our claim is narrower: even within a fixed operational test for $P$, bearer identity can remain underdetermined under digital transformations. 
+\emph{Bearer import} names the practical case in which one convention is treated as sound when $\mathrm{BS}$ over reasonable $\Sigma$ is high.
+
+\paragraph{Operationalism and its limits.}
+Operational definitions can be powerful in stable regimes \citep{bridgman1927logic, chang2004inventing}, but their portability depends on background invariance assumptions (equilibrium, coupling models). 
+The individuation premise is the analogous missing assumption for system properties.
+
+\paragraph{Real patterns and stance-based attributions.}
+Dennett's real patterns and intentional stance treat higher-level predicates as warranted by predictive/compressive success \citep{dennett1991realpatterns, dennett1987intentional, sune2021realpatterns}. 
+Our point: such warrant is always relative to an individuation scheme; the ``pattern'' must specify its bearer/invariances to be well-posed under copying and distribution.
+
+\paragraph{Markov blankets, autonomy, and agent discovery.}
+Work on Markov blankets and active inference provides a principled handle on system boundaries in adaptive systems \citep{friston2010free, kirchhoff2018markov, hipolito2021markovbrain}. 
+Recent agent discovery approaches explicitly treat agent boundaries as inferred rather than given (including internal project drafts) \citep{zarncke2025uad, kenton2023discoveringagents, orseau2018agentsdevices}. 
+Our stress tests show that multiple plausible boundaries/invariances can coexist, and that property attribution should report sensitivity to these choices.
+
+\paragraph{AI identity and self-models.}
+\citet{kulveit2026artificialself} lists multiple plausible identity boundaries \url{https://theartificialself.ai/}. 
+This shows a case of high bearer sensitivity and an example of how fixing $\sim$ through design has practical effects.
+
+\paragraph{Consciousness debates.}
+Functional/behavioral tests trace to the Turing tradition \citep{turing1950computing}. 
+The present paper does not argue for or against functionalism; 
+it shows that functionalism still requires bearer individuation to yield determinate claims under copying, restoration, and distribution.
+
+\section{Discussion and objections}
+
+\subsection{``Isn't this just semantics?''}
+No: bearer choices alter counts, duties, and interventions. 
+In digital systems, fork/restore/distribute operations are routine. 
+If a property triggers rights, restrictions, or liability, bearer choice is an empirical-policy parameter, not a terminological footnote.
+
+\subsection{``Just pick the natural boundary.''}
+Sometimes natural boundaries exist (cell membranes; stable physical coupling). 
+Often they do not: tool boundaries, memory stores, operator loops, and replicated services admit multiple ``natural'' partitions depending on the control objective. 
+Markov-blanket approaches help, but they too depend on modeling choices and tolerated leakage \citep{kirchhoff2018markov}.
+
+\subsection{``Can we define a canonical individuation for software?''}
+Possibly for constrained architectures and invariances, but canon is always indexed to purpose: prediction, intervention, ethics, law. 
+Making the individual explicit helps when sensitivity is high; when it is low, conventional use is usually enough.
+
+\section{Conclusion}
+
+Operational tests for system properties are indispensable, but they do not by themselves determine which object the property attaches to. 
+In ordinary contexts, bearer individuation is tacitly fixed. In modern digital and distributed contexts, it is not. 
+The individuation premise must therefore be made explicit: specify the bearer, specify invariances, and report ontology sensitivity. 
+When we do this, many longstanding debates become clearer: the disagreement is less about $P$ than about $S$.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}
